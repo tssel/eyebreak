@@ -21,6 +21,7 @@ from AppKit import (
     NSWindowCollectionBehaviorFullScreenAuxiliary,
 )
 from Foundation import (
+    NSDistributedNotificationCenter,
     NSRunLoop,
     NSRunLoopCommonModes,
     NSObject,
@@ -46,12 +47,21 @@ class EyeBreakApp(NSObject):
         self.interval_min = DEFAULT_INTERVAL_MIN
         self.remaining = self.interval_min * 60
         self.paused = False
+        self.lock_paused = False
         self.break_count = 0
         self.popup = None
         self.popup_remaining = 0
         self.popup_running = False
         self.popup_timer = None
         self.done_sound = NSSound.soundNamed_("Glass")
+
+        notifications = NSDistributedNotificationCenter.defaultCenter()
+        notifications.addObserver_selector_name_object_(
+            self, "screenLocked:", "com.apple.screenIsLocked", None
+        )
+        notifications.addObserver_selector_name_object_(
+            self, "screenUnlocked:", "com.apple.screenIsUnlocked", None
+        )
 
         self.status_item = NSStatusBar.systemStatusBar().statusItemWithLength_(
             NSVariableStatusItemLength
@@ -120,14 +130,16 @@ class EyeBreakApp(NSObject):
         NSRunLoop.mainRunLoop().addTimer_forMode_(self.timer, NSRunLoopCommonModes)
 
     def tick_(self, timer):
-        if not self.paused and self.popup is None:
+        if not self.paused and not self.lock_paused and self.popup is None:
             self.remaining -= 1
             if self.remaining <= 0:
                 self.showBreak_(None)
         self.updateClock()
 
     def updateClock(self):
-        if self.paused:
+        if self.lock_paused:
+            title = "Eye Locked"
+        elif self.paused:
             title = "Eye Paused"
         elif self.popup is not None:
             title = "Eye Break!"
@@ -135,6 +147,14 @@ class EyeBreakApp(NSObject):
             minutes, seconds = divmod(max(0, self.remaining), 60)
             title = f"Eye {minutes:02d}:{seconds:02d}"
         self.status_item.button().setTitle_(title)
+
+    def screenLocked_(self, notification):
+        self.lock_paused = True
+        self.updateClock()
+
+    def screenUnlocked_(self, notification):
+        self.lock_paused = False
+        self.resetTimer()
 
     def resetTimer(self):
         self.remaining = self.interval_min * 60
@@ -255,7 +275,7 @@ class EyeBreakApp(NSObject):
         NSRunLoop.mainRunLoop().addTimer_forMode_(self.popup_timer, NSRunLoopCommonModes)
 
     def popupTick_(self, timer):
-        if self.popup is None:
+        if self.popup is None or self.lock_paused:
             return
         self.popup_remaining -= 1
         if self.popup_remaining <= 0:
