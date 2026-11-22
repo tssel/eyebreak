@@ -32,8 +32,6 @@ from objc import IBAction
 
 
 SHORT_BREAK_SECS = 20
-LONG_BREAK_SECS = 120
-LONG_BREAK_EVERY = 3
 DEFAULT_INTERVAL_MIN = 20
 SNOOZE_MIN = 5
 LAUNCH_AGENT_NAME = "com.thomassellars.eye-break.plist"
@@ -49,7 +47,6 @@ class EyeBreakApp(NSObject):
         self.remaining = self.interval_min * 60
         self.paused = False
         self.lock_paused = False
-        self.break_count = 0
         self.popup = None
         self.popup_remaining = 0
         self.popup_running = False
@@ -180,15 +177,8 @@ class EyeBreakApp(NSObject):
         if self.popup is not None:
             self.popup.orderFrontRegardless()
             return
-
-        self.break_count += 1
-        is_long = self.break_count % LONG_BREAK_EVERY == 0
-        self.popup_remaining = LONG_BREAK_SECS if is_long else SHORT_BREAK_SECS
-        message = (
-            "Stand up, stretch, and walk around"
-            if is_long
-            else "Look at something 20 feet away"
-        )
+        self.popup_remaining = SHORT_BREAK_SECS
+        message = "Look at something 20 feet away"
 
         screen = NSApplication.sharedApplication().mainMenu()
         visible = None
