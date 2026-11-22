@@ -10,6 +10,7 @@ from AppKit import (
     NSButton,
     NSColor,
     NSFont,
+    NSFloatingWindowLevel,
     NSTextField,
     NSMenu,
     NSMenuItem,
@@ -79,7 +80,7 @@ class EyeBreakApp(NSObject):
         menu.addItem_(self.pause_item)
 
         break_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "Break Now", "showBreak:", ""
+            "Show Break", "showBreak:", ""
         )
         break_item.setTarget_(self)
         menu.addItem_(break_item)
@@ -177,6 +178,7 @@ class EyeBreakApp(NSObject):
     @IBAction
     def showBreak_(self, sender):
         if self.popup is not None:
+            self.popup.orderFrontRegardless()
             return
 
         self.break_count += 1
@@ -206,7 +208,9 @@ class EyeBreakApp(NSObject):
             rect, 0, NSBackingStoreBuffered, False
         )
         panel.setReleasedWhenClosed_(False)
-        panel.setLevel_(3)
+        panel.setLevel_(NSFloatingWindowLevel)
+        panel.setHidesOnDeactivate_(False)
+        panel.setMovableByWindowBackground_(True)
         panel.setCollectionBehavior_(
             NSWindowCollectionBehaviorCanJoinAllSpaces
             | NSWindowCollectionBehaviorFullScreenAuxiliary
