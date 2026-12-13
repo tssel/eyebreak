@@ -24,3 +24,7 @@ When a break prompt appears, press **Start** to begin the 20-second countdown. Y
 ```sh
 python3 -m unittest -v
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
