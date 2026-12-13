@@ -1,7 +1,9 @@
 """Eye Break: a macOS menu-bar reminder using AppKit."""
+import math
 import os
 import plistlib
 import sys
+import time
 
 from AppKit import (
     NSApplication,
@@ -51,6 +53,7 @@ class EyeBreakApp(NSObject):
         self.popup_remaining = 0
         self.popup_running = False
         self.popup_timer = None
+        self.popup_deadline = None
         self.done_sound = NSSound.soundNamed_("Glass")
 
         notifications = NSDistributedNotificationCenter.defaultCenter()
@@ -148,10 +151,21 @@ class EyeBreakApp(NSObject):
 
     def screenLocked_(self, notification):
         self.lock_paused = True
+        if self.popup is not None:
+            self.startCountdown_(None)
         self.updateClock()
 
     def screenUnlocked_(self, notification):
+        was_locked = self.lock_paused
         self.lock_paused = False
+        if was_locked and self.popup is not None and self.popup_running:
+            self.popupTick_(None)
+            if self.popup is not None:
+                self.popup_timer.invalidate()
+                self.popup_timer = None
+                self.popup_deadline = None
+                self.popup_running = False
+                self.start_popup_button.setEnabled_(True)
         self.resetTimer()
 
     def resetTimer(self):
@@ -262,6 +276,7 @@ class EyeBreakApp(NSObject):
         if self.popup_running:
             return
         self.popup_running = True
+        self.popup_deadline = time.time() + self.popup_remaining
         self.start_popup_button.setEnabled_(False)
         self.popup_timer = NSTimer.timerWithTimeInterval_target_selector_userInfo_repeats_(
             1.0, self, "popupTick:", None, True
@@ -269,9 +284,9 @@ class EyeBreakApp(NSObject):
         NSRunLoop.mainRunLoop().addTimer_forMode_(self.popup_timer, NSRunLoopCommonModes)
 
     def popupTick_(self, timer):
-        if self.popup is None or self.lock_paused:
+        if self.popup is None or not self.popup_running:
             return
-        self.popup_remaining -= 1
+        self.popup_remaining = max(0, math.ceil(self.popup_deadline - time.time()))
         if self.popup_remaining <= 0:
             self.completeBreak()
             return
@@ -281,6 +296,7 @@ class EyeBreakApp(NSObject):
         if self.popup_timer is not None:
             self.popup_timer.invalidate()
             self.popup_timer = None
+        self.popup_deadline = None
         if self.popup is not None:
             self.popup.orderOut_(None)
             self.popup = None
