@@ -27,6 +27,7 @@ from Foundation import (
     NSDistributedNotificationCenter,
     NSRunLoop,
     NSRunLoopCommonModes,
+    NSBundle,
     NSObject,
     NSTimer,
 )
@@ -37,6 +38,13 @@ SHORT_BREAK_SECS = 20
 DEFAULT_INTERVAL_MIN = 20
 SNOOZE_MIN = 5
 LAUNCH_AGENT_NAME = "com.thomassellars.eye-break.plist"
+
+
+def launch_arguments():
+    """Command launchd runs at login: the app's own executable when packaged."""
+    if getattr(sys, "frozen", False):
+        return [NSBundle.mainBundle().executablePath()]
+    return [sys.executable, os.path.abspath(__file__)]
 
 
 class EyeBreakApp(NSObject):
@@ -330,18 +338,16 @@ class EyeBreakApp(NSObject):
         path = self.launchAgentPath()
         if os.path.isfile(path):
             os.unlink(path)
-            os.system(f"launchctl unload -w {path} 2>/dev/null")
             sender.setState_(0)
         else:
             os.makedirs(os.path.dirname(path), exist_ok=True)
             data = {
                 "Label": "com.thomassellars.eye-break",
-                "ProgramArguments": [sys.executable, os.path.abspath(__file__)],
+                "ProgramArguments": launch_arguments(),
                 "RunAtLoad": True,
             }
             with open(path, "wb") as handle:
                 plistlib.dump(data, handle)
-            os.system(f"launchctl load -w {path} 2>/dev/null")
             sender.setState_(1)
 
     @IBAction
