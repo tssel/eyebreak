@@ -258,7 +258,7 @@ class EyeBreakApp(NSObject):
         content.addSubview_(self.start_popup_button)
 
         snooze_button = NSButton.alloc().initWithFrame_(((106, 18), (88, 26)))
-        snooze_button.setTitle_("Snooze 5m")
+        snooze_button.setTitle_("Snooze")
         snooze_button.setTarget_(self)
         snooze_button.setAction_("snooze:")
         content.addSubview_(snooze_button)
